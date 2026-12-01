@@ -20,7 +20,6 @@ router.post("/", async (req, res) => {
     }
 
     await client.query("COMMIT");
-  console.log('######## POST called, RESPONCE received-------------------!');
 
     res.json({ status: "ok - recipe was saved" });
 
@@ -182,5 +181,51 @@ router.get("/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to load recipe" });
   }
 });
+
+// GET ALL RECIPES WITH FILTER OPTIONS
+router.get("/", async (req, res) => {
+  try {
+    const { category, title, maxCalories, minProtein, page = 1, limit = 20 } = req.query;
+    let query = "SELECT * FROM recipes WHERE 1=1";
+    const values = [];
+
+    if (category) {
+      values.push(category);
+      query += ` AND category = $${values.length}`;
+    }
+
+    if (title) {
+      values.push(`%${title}%`);
+      query += ` AND title ILIKE $${values.length}`;
+    }
+
+    if (maxCalories) {
+      values.push(Number(maxCalories));
+      query += ` AND calories <= $${values.length}`;
+    }
+
+    if (minProtein) {
+      values.push(Number(minProtein));
+      query += ` AND protein >= $${values.length}`;
+    }
+
+    query += " ORDER BY id DESC";
+    const offset = (page - 1) * limit;
+
+    values.push(limit);
+    query += ` LIMIT $${values.length}`;
+
+    values.push(offset);
+    query += ` OFFSET $${values.length}`;
+
+    const result = await db.query(query, values);
+    res.json({ recipes: result.rows, total: result.rows.length });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message
+    });
+  }
+})
 
 module.exports = router;

@@ -38,6 +38,7 @@ app.get('/ping', (req, res) => {
 app.use("/api/add/recipe", recipeRoutes);
 // CHECK RECIPE endpoint
 app.use("/api/recipe", recipeRoutes);
+app.use("/api/recipes", recipeRoutes);
 
 // COMMENTS of RECIPES
 app.use("/api/recipe", commentRoutes);
